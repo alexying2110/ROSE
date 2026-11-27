@@ -1,0 +1,22 @@
+[package]
+name = "rose_core"
+version = "0.1.0"
+edition = "2021"
+description = "Fast read-density core for ROSE (Rank Ordering of Super-Enhancers)"
+license = "MIT"
+
+[lib]
+name = "_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+noodles-bgzf = { version = "0.53", features = ["libdeflate"] }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"], optional = true }
+
+[features]
+default = ["python"]
+python = ["dep:pyo3"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
