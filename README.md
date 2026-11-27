@@ -1,6 +1,30 @@
 
 # ROSE: Rank Ordering of Super-Enhancers
 
+> **This fork (`optimize` branch)** is a refactored, much faster ROSE with the same results.
+> Read counting runs in Rust (one streaming pass per BAM instead of one `samtools view`
+> per region), stitching and gene mapping use exact-order interval indexes, and the
+> fixed sleeps are gone. All result tables are byte-identical to stjude/ROSE
+> (`d845b98`) on the test data (only the run date differs). On a GM12878 H3K27ac chr1
+> run the pipeline takes ~12 s instead of ~40 min of compute (see `bench/`).
+>
+> ```bash
+> pip install .            # builds the Rust extension (needs cargo) ; or: maturin develop --release
+> rose call chip.bam -r peaks.bed -c input.bam -g hg38 -o out/
+> rose map-genes out/*_SuperStitched.table.txt -g hg38 --names
+> rose density chip.bam -r regions.gff
+> ```
+>
+> Docs per subcommand: [`docs/call.md`](docs/call.md), [`docs/map-genes.md`](docs/map-genes.md),
+> [`docs/density.md`](docs/density.md). Known bugs of the original and how they are handled:
+> [`BUGS.md`](BUGS.md). The old entry points (`bin/ROSE_main.py`, `bin/ROSE_geneMapper.py`,
+> `bin/ROSE_bamToGFF.py`) still work with the same flags and print a deprecation note.
+> Requirements: Python ≥ 3.9 with numpy, R (`Rscript`) for the cutoff; samtools is no longer needed.
+>
+> Layout: `python/rose/` (package), `rust/` (read-density core, `rose._core`), `tests/`
+> (`pytest`; includes the original `ROSE_utils.py` as a test oracle), `lib/ROSE_utils.py`
+> (original library, kept for scripts that import it).
+
 ROSE (Rank Ordering of Super-Enhancers) is a computational pipeline for the identification and analysis of super-enhancers from ChIP-seq data. This repository provides a Python 3-compatible, location-independent implementation, with additional support for Docker-based deployment.
 
 ## Overview
