@@ -83,6 +83,36 @@ def _closest_gene(
     return ids[int(tied[perm[0]])]
 
 
+class GeneIndex:
+    """Transcript and TSS indexes of the (optionally restricted) gene set."""
+
+    def __init__(self, annot: Annotation, transcribed: Optional[Sequence[str]] = None):
+        genes = annot.genes
+        refs = list(transcribed) if transcribed is not None else list(genes.keys())
+        wanted = set(refs)
+        self.transcripts = LocusIndex(
+            [t for t in annot.transcript_loci() if t.id in wanted], TRANSCRIPT_WINDOW
+        )
+        tss_loci = []
+        for ref in refs:
+            g = genes[ref]
+            tss_loci.append(Locus.make(g.chrom, g.tss, g.tss, "-" if g.sense == "-" else "+", ref))
+        self.tss = _TssPositions(tss_loci)
+
+
+#: Last built index: (annotation object, gene list, index). Holding the
+#: annotation reference makes the identity check safe.
+_last_index: List[tuple] = []
+
+
+def gene_index(annot: Annotation, transcribed: Optional[Sequence[str]] = None) -> GeneIndex:
+    """Build (once per annotation and gene list) the indexes used for gene mapping."""
+    genes = tuple(transcribed) if transcribed is not None else None
+    if not (_last_index and _last_index[0] is annot and _last_index[1] == genes):
+        _last_index[:] = [annot, genes, GeneIndex(annot, transcribed)]
+    return _last_index[2]
+
+
 def map_enhancers_to_genes(
     annot: Annotation,
     enhancer_table: Table,
@@ -108,16 +138,8 @@ def map_enhancers_to_genes(
     unless ``fix_names_table``, which writes the closest gene's name and ID.
     """
     genes = annot.genes
-    transcribed_genes = list(transcribed) if transcribed is not None else list(genes.keys())
-    wanted = set(transcribed_genes)
-    transcripts = LocusIndex(
-        [t for t in annot.transcript_loci() if t.id in wanted], TRANSCRIPT_WINDOW
-    )
-    tss_loci = []
-    for ref in transcribed_genes:
-        g = genes[ref]
-        tss_loci.append(Locus.make(g.chrom, g.tss, g.tss, "-" if g.sense == "-" else "+", ref))
-    tss = _TssPositions(tss_loci)
+    gi = gene_index(annot, transcribed)
+    transcripts, tss = gi.transcripts, gi.tss
 
     head = enhancer_table[HEADER_ROW]
     region_to_gene: Table = [head[0:6] + ["OVERLAP_GENES", "PROXIMAL_GENES", "CLOSEST_GENE"] + head[-2:]]
