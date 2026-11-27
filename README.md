@@ -6,7 +6,7 @@
 > per region), stitching and gene mapping use exact-order interval indexes, and the
 > fixed sleeps are gone. All result tables are byte-identical to stjude/ROSE
 > (`d845b98`) on the test data (only the run date differs). On a GM12878 H3K27ac chr1
-> run the pipeline takes ~12 s instead of ~40 min of compute (see `bench/`).
+> run the pipeline takes ~5 s instead of ~23 min of compute (266x; see `docs/benchmark.md`).
 >
 > ```bash
 > pip install .            # builds the Rust extension (needs cargo) ; or: maturin develop --release
