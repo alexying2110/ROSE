@@ -1,0 +1,24 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "rose-se"
+version = "2.0.0.dev0"
+description = "ROSE: Rank Ordering of Super-Enhancers (fast, refactored)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE.txt" }
+dependencies = ["numpy>=1.20"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+rose = "rose.cli:main"
+
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+python-source = "python"
+module-name = "rose._core"
+features = ["python"]

@@ -3,17 +3,15 @@
 //! ROSE only needs a handful of fields per alignment (reference id, position,
 //! flag, CIGAR reference span, presence of an `N` operation and the stored
 //! sequence length), so we decode the fixed-size BAM record header directly
-//! instead of pulling in a full SAM/BAM model. BGZF decompression is delegated
-//! to `noodles-bgzf` (multithreaded, libdeflate backend).
+//! instead of pulling in a full SAM/BAM model. BGZF decompression lives in
+//! [`crate::bgzf`] (libdeflate, parallel).
 //!
 //! Format reference: SAMv1 specification, section 4.2 ("The BAM format").
 
-use std::fs::File;
 use std::io::{self, BufReader, Read};
-use std::num::NonZero;
 use std::path::Path;
 
-use noodles_bgzf as bgzf;
+use crate::bgzf::ParallelBgzfReader;
 
 /// BAM flag bit: segment unmapped.
 pub const FLAG_UNMAPPED: u16 = 0x4;
@@ -83,9 +81,7 @@ impl BamReader {
     /// Opens a BAM file and parses its header. `threads` is the number of
     /// BGZF decompression workers (>= 1).
     pub fn open(path: &Path, threads: usize) -> io::Result<Self> {
-        let file = File::open(path)?;
-        let workers = NonZero::new(threads.max(1)).unwrap();
-        let reader = bgzf::io::MultithreadedReader::with_worker_count(workers, file);
+        let reader = ParallelBgzfReader::open(path, threads)?;
         Self::from_reader(Box::new(BufReader::with_capacity(1 << 16, reader)))
     }
 

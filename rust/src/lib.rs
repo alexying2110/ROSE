@@ -8,6 +8,7 @@
 //! normalisation.
 
 pub mod bam;
+pub mod bgzf;
 pub mod coverage;
 
 use std::collections::HashMap;
@@ -68,7 +69,7 @@ pub fn scan_bam(
     let mut seen_tids = vec![false; reader.ref_names.len()];
     let mut last_pos = i64::MIN;
 
-    let mut finish = |tid: i32, reads: &ChromReads, sums: &mut Vec<u64>| {
+    let finish = |tid: i32, reads: &ChromReads, sums: &mut Vec<u64>| {
         let idx = &bins_by_tid[tid as usize];
         if idx.is_empty() {
             return;
@@ -141,6 +142,19 @@ pub fn scan_bam(
     Ok(ScanResult { sums, mapped, first_ref })
 }
 
+/// Reference name of the first record (`*` if unplaced), `None` if empty.
+/// Mirrors the original's `samtools view bam | head -n 1` chr-prefix sniffing.
+pub fn first_reference(path: &Path) -> io::Result<Option<String>> {
+    let mut reader = BamReader::open(path, 1)?;
+    Ok(reader.next_alignment()?.map(|a| {
+        if a.ref_id < 0 {
+            "*".to_string()
+        } else {
+            reader.ref_names[a.ref_id as usize].clone()
+        }
+    }))
+}
+
 fn not_sorted(path: &Path) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -150,7 +164,8 @@ fn not_sorted(path: &Path) -> io::Error {
 
 #[cfg(feature = "python")]
 mod python {
-    use super::*;
+    use super::{Bin, RegionQuery, RegionSpec, StrandFilter};
+    use std::path::Path;
     use pyo3::exceptions::{PyIOError, PyValueError};
     use pyo3::prelude::*;
 
@@ -208,9 +223,17 @@ mod python {
         Ok((res.sums, res.mapped, res.first_ref))
     }
 
+    /// bam_first_ref(path) -> Optional[str]: reference name of the first record.
+    #[pyfunction]
+    fn bam_first_ref(py: Python<'_>, path: String) -> PyResult<Option<String>> {
+        py.detach(|| super::first_reference(Path::new(&path)))
+            .map_err(|e| PyIOError::new_err(format!("{path}: {e}")))
+    }
+
     #[pymodule]
     fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-        m.add_function(wrap_pyfunction!(scan_bam, m)?)?;
+        m.add_function(wrap_pyfunction!(self::scan_bam, m)?)?;
+        m.add_function(wrap_pyfunction!(self::bam_first_ref, m)?)?;
         m.add("__version__", env!("CARGO_PKG_VERSION"))?;
         Ok(())
     }
