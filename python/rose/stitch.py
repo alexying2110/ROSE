@@ -70,6 +70,16 @@ def stitch_loci(loci: List[Locus], window: int) -> List[Locus]:
     return [c[1] for c in clusters]
 
 
+def _apply_singleton_names(bound: List[Locus], stitched: List[Locus]) -> List[Locus]:
+    """Give every un-merged region its stitched name ``1_<ID>_lociStitched``."""
+    by_key = {lcs.key: lcs for lcs in stitched}
+    out = []
+    for lcs in bound:
+        s = by_key.get(lcs.key)
+        out.append(s if s is not None and s.id == "1_%s_lociStitched" % lcs.id else lcs)
+    return out
+
+
 def _sorted_tss_by_chrom(annot: Annotation) -> Dict[str, List[int]]:
     out: Dict[str, List[int]] = {}
     for g in annot.genes.values():
@@ -111,6 +121,11 @@ def stitch_regions(
     stitched = stitch_loci(bound, stitch_window)
     if not remove_tss:
         return stitched
+
+    # The original renames a singleton by mutating the very Locus object that
+    # is also stored in the bound-region collection, so if such a region is
+    # later "added back" below it carries its stitched name. Mirror that.
+    bound = _apply_singleton_names(bound, stitched)
 
     # Un-stitch regions spanning the TSSs of > 2 distinct genes.
     tss_index = LocusIndex(annot.tss_loci(50, 50), TSS_WINDOW)
