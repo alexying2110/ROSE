@@ -91,6 +91,7 @@ def map_enhancers_to_genes(
     by_refseq: bool = False,
     subtract_input: bool = False,
     allow_geneless: bool = False,
+    fix_names_table: bool = False,
 ) -> Tuple[Table, Table, Table]:
     """Return (REGION_TO_GENE, GENE_TO_REGION, table_withGENES) tables.
 
@@ -101,6 +102,10 @@ def map_enhancers_to_genes(
     If an enhancer has no TSS within 50 Mb the original crashes; we raise
     :class:`NoGeneError` unless ``allow_geneless`` (then the gene fields are
     left empty and the enhancer is skipped in table_withGENES).
+
+    With ``by_refseq=False`` the original crashes building table_withGENES
+    (it looks a gene *name* up in a RefSeq-keyed dict); that KeyError is kept
+    unless ``fix_names_table``, which writes the closest gene's name and ID.
     """
     genes = annot.genes
     transcribed_genes = list(transcribed) if transcribed is not None else list(genes.keys())
@@ -154,7 +159,7 @@ def map_enhancers_to_genes(
         if closest is not None:
             # The original looks up startDict[closestGene] here, which only
             # works in RefSeq mode; in name mode it raises KeyError (see BUGS.md).
-            closest_key = closest if by_refseq else genes[closest].name
+            closest_key = closest if (by_refseq or fix_names_table) else genes[closest].name
             with_genes.append([genes[closest_key].name, closest_key, enhancer_string, signal])
         row += line[-2:]
         region_to_gene.append(row)

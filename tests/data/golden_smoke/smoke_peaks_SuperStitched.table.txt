@@ -1,0 +1,10 @@
+#smoke_peaks Stitched Peaks
+#Created from out/smoke_peaks_12.5KB_STITCHED_TSS_DISTAL_REGION_MAP.txt
+#Ranked by smoke_chip.bam
+#Using cutoff of 4917009.8357 for Super-Stitched Peaks
+#Created on Nov 27 2026 
+REGION_ID	CHROM	START	STOP	NUM_LOCI	CONSTITUENT_SIZE	smoke_chip.bam	smoke_input.bam	stitchedPeakRank	isSuper
+6_Peak_58_lociStitched	chr22	22927673	22954851	6	16460	28194902.9192	1295096.9272	1	1
+7_Peak_43611_lociStitched	chr22	23789959	23807800	7	9619	8215293.4407	519019.6674	2	1
+3_Peak_3364_lociStitched	chr22	22022060	22043967	3	8915	6785342.738	703922.2961	3	1
+1_Peak_2466_lociStitched	chr22	24432554	24438860	1	6307	6216225.2616	406960.863	4	1

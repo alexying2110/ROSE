@@ -158,6 +158,7 @@ def write_gene_maps(
     by_refseq: bool = False,
     subtract_input: bool = False,
     allow_geneless: bool = False,
+    fix_names_table: bool = False,
 ) -> List[str]:
     """``ROSE_geneMapper.py`` for one enhancer table; returns the written paths."""
     if out_folder is None:
@@ -167,6 +168,7 @@ def write_gene_maps(
     region_to_gene, gene_to_region, with_genes = map_enhancers_to_genes(
         annot, read_table(table_file), transcribed=transcribed, unique_genes=True,
         by_refseq=by_refseq, subtract_input=subtract_input, allow_geneless=allow_geneless,
+        fix_names_table=fix_names_table,
     )
     base = table_file.split("/")[-1].split(".")[0]
     paths = [
